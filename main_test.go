@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"testing"
 
@@ -111,4 +112,60 @@ func TestLastNumber(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRunHelp(t *testing.T) {
+	for _, arg := range []string{"-h", "--help"} {
+		t.Run(arg, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run([]string{arg}, &stdout, &stderr)
+			assert.Equal(t, 0, code)
+			assert.Contains(t, stdout.String(), "Usage:")
+			assert.Empty(t, stderr.String())
+		})
+	}
+}
+
+func TestRunUsageErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		wantErr string
+	}{
+		{"too many args", []string{"cli/cli", "extra"}, "expected at most one repository, got 2 arguments"},
+		{"unknown flag", []string{"--nope"}, "flag provided but not defined: -nope"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run(tt.args, &stdout, &stderr)
+			assert.Equal(t, 2, code)
+			assert.Empty(t, stdout.String())
+			assert.Contains(t, stderr.String(), tt.wantErr)
+			assert.Contains(t, stderr.String(), "Usage:")
+		})
+	}
+}
+
+func TestRunInvalidRepo(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"not-a-repo"}, &stdout, &stderr)
+	assert.Equal(t, 1, code)
+	assert.Empty(t, stdout.String())
+	assert.Contains(t, stderr.String(), `gh next-pr: expected the "[HOST/]OWNER/REPO" format`)
+}
+
+func TestRunPrintsNextNumber(t *testing.T) {
+	repo := repository.Repository{Host: "github.com", Owner: "cli", Name: "cli"}
+	mockGraphQL(t, repo, `{"data": {"repository": {
+  "discussions": {"nodes": [{"number": 5}]},
+  "issues": {"nodes": [{"number": 7}]},
+  "pullRequests": {"nodes": [{"number": 6}]}
+}}}`)
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"cli/cli"}, &stdout, &stderr)
+	assert.Equal(t, 0, code, stderr.String())
+	assert.Equal(t, "8\n", stdout.String())
+	assert.True(t, gock.IsDone(), "unmatched mocks: %v", gock.Pending())
 }
