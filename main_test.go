@@ -17,9 +17,9 @@ func mockGraphQL(t *testing.T, repo repository.Repository, responseJSON string) 
 	t.Setenv("GH_CONFIG_DIR", t.TempDir())
 	t.Cleanup(gock.Off)
 
-	expectedBody, err := json.Marshal(map[string]interface{}{
+	expectedBody, err := json.Marshal(map[string]any{
 		"query":     nextNumberQuery,
-		"variables": map[string]interface{}{"owner": repo.Owner, "name": repo.Name},
+		"variables": map[string]any{"owner": repo.Owner, "name": repo.Name},
 	})
 	require.NoError(t, err)
 
