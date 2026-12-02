@@ -3,8 +3,18 @@ ci:
   autofix_prs: true
   autoupdate_commit_msg: "chore(deps): pre-commit autoupdate"
   autoupdate_schedule: quarterly
+  skip:
+    - gofmt  # pre-commit.ci has no Go toolchain; the CI workflow checks formatting instead
 
 repos:
+  - repo: local
+    hooks:
+      - id: gofmt
+        name: gofmt
+        language: system
+        entry: gofmt -l -w
+        types: [go]
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

@@ -24,5 +24,12 @@ jobs:
       - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files need gofmt: $unformatted"
+            exit 1
+          fi
       - run: go vet ./...
       - run: go test ./...
