@@ -11,3 +11,11 @@ test:
 
 vet:
 	go vet ./...
+
+update:
+	go get go@latest
+	go get -u ./...
+	go mod tidy
+
+outdated:
+	go list -m -u
