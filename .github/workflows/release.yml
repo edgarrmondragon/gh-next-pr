@@ -59,8 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq .object.sha 2>/dev/null || true)
-          if [[ -z "$existing" ]]; then
+          # On a 404, gh prints the error body to stdout, so check the exit
+          # status rather than whether the output is empty.
+          if ! existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq .object.sha 2>/dev/null); then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA" >/dev/null
             echo "Created tag $VERSION at $GITHUB_SHA"
           elif [[ "$existing" == "$GITHUB_SHA" ]]; then
