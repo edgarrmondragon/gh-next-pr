@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json/v2"
+	"fmt"
 	"testing"
 
 	"github.com/cli/go-gh/v2/pkg/repository"
@@ -121,6 +122,7 @@ func TestRunHelp(t *testing.T) {
 			code := run([]string{arg}, &stdout, &stderr)
 			assert.Equal(t, 0, code)
 			assert.Contains(t, stdout.String(), "Usage:")
+			assert.Contains(t, stdout.String(), "-json")
 			assert.Empty(t, stderr.String())
 		})
 	}
@@ -133,6 +135,7 @@ func TestRunUsageErrors(t *testing.T) {
 		wantErr string
 	}{
 		{"too many args", []string{"cli/cli", "extra"}, "expected at most one repository, got 2 arguments"},
+		{"too many args after flag", []string{"cli/cli", "--json", "extra"}, "expected at most one repository, got 2 arguments"},
 		{"unknown flag", []string{"--nope"}, "flag provided but not defined: -nope"},
 	}
 	for _, tt := range tests {
@@ -168,4 +171,30 @@ func TestRunPrintsNextNumber(t *testing.T) {
 	assert.Equal(t, 0, code, stderr.String())
 	assert.Equal(t, "8\n", stdout.String())
 	assert.True(t, gock.IsDone(), "unmatched mocks: %v", gock.Pending())
+}
+
+func TestRunJSON(t *testing.T) {
+	const response = `{"data": {"repository": {
+  "discussions": {"nodes": [{"number": 5}]},
+  "issues": {"nodes": [{"number": 7}]},
+  "pullRequests": {"nodes": [{"number": 6}]}
+}}}`
+	const want = `{"lastDiscussion":5,"lastIssue":7,"lastPullRequest":6,"nextNumber":8}` + "\n"
+	repo := repository.Repository{Host: "github.com", Owner: "cli", Name: "cli"}
+
+	for _, args := range [][]string{
+		{"--json", "cli/cli"},
+		{"cli/cli", "--json"},
+		{"--json", "--", "cli/cli"},
+	} {
+		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			mockGraphQL(t, repo, response)
+
+			var stdout, stderr bytes.Buffer
+			code := run(args, &stdout, &stderr)
+			assert.Equal(t, 0, code, stderr.String())
+			assert.Equal(t, want, stdout.String())
+			assert.True(t, gock.IsDone(), "unmatched mocks: %v", gock.Pending())
+		})
+	}
 }
