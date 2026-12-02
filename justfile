@@ -1,10 +1,13 @@
-e2e: vet test build smoke
+e2e: format vet test build smoke
 
 build:
 	go build -o gh-next-pr
 
 smoke:
 	./gh-next-pr cli/cli
+
+format:
+	gofmt -w *.go
 
 test:
 	go test ./...

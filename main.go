@@ -95,5 +95,5 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-       fmt.Println(data.NextNumber)
+	fmt.Println(data.NextNumber)
 }
