@@ -58,7 +58,7 @@ func getNextNumber(repo repository.Repository) (data, error) {
 		return data{}, err
 	}
 
-	vars := map[string]interface{}{"owner": repo.Owner, "name": repo.Name}
+	vars := map[string]any{"owner": repo.Owner, "name": repo.Name}
 
 	resp := &response{}
 	err = client.Do(nextNumberQuery, vars, resp)
@@ -66,13 +66,13 @@ func getNextNumber(repo repository.Repository) (data, error) {
 		return data{}, err
 	}
 
-	data := data{
+	result := data{
 		LastDiscussion:  lastNumber(resp.Repository.Discussions.Nodes),
 		LastIssue:       lastNumber(resp.Repository.Issues.Nodes),
 		LastPullRequest: lastNumber(resp.Repository.PullRequests.Nodes),
 	}
-	data.NextNumber = 1 + max(data.LastDiscussion, data.LastIssue, data.LastPullRequest)
-	return data, nil
+	result.NextNumber = 1 + max(result.LastDiscussion, result.LastIssue, result.LastPullRequest)
+	return result, nil
 }
 
 const usage = `Print the number the next issue, pull request or discussion will get.
