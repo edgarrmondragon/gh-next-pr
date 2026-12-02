@@ -19,3 +19,7 @@ update:
 
 outdated:
 	go list -m -u
+
+release version:
+	@echo 'Triggered release {{version}}…'
+	gh workflow run release.yml --field version={{version}}
