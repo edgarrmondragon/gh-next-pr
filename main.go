@@ -1,7 +1,10 @@
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/cli/go-gh/v2/pkg/api"
@@ -48,11 +51,6 @@ func lastNumber(nodes []node) int {
 	return 0
 }
 
-func fatal(err error) {
-	fmt.Fprintln(os.Stderr, err)
-	os.Exit(1)
-}
-
 func getNextNumber(repo repository.Repository) (data, error) {
 	client, err := api.NewGraphQLClient(api.ClientOptions{Host: repo.Host})
 	if err != nil {
@@ -76,24 +74,54 @@ func getNextNumber(repo repository.Repository) (data, error) {
 	return data, nil
 }
 
-func main() {
+const usage = `Print the number the next issue, pull request or discussion will get.
+
+Usage:
+  gh next-pr [[HOST/]OWNER/REPO]
+
+Without a repository argument, the repository of the current directory is used.
+`
+
+// run is the testable entry point: it returns the process exit code.
+func run(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("gh next-pr", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {} // printed below, to stdout for --help and stderr otherwise
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprint(stdout, usage)
+			return 0
+		}
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+	if fs.NArg() > 1 {
+		fmt.Fprintf(stderr, "gh next-pr: expected at most one repository, got %d arguments\n\n", fs.NArg())
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+
 	var repo repository.Repository
 	var err error
-
-	if len(os.Args) > 1 {
-		repo, err = repository.Parse(os.Args[1])
-		if err != nil {
-			fatal(err)
-		}
+	if fs.NArg() == 1 {
+		repo, err = repository.Parse(fs.Arg(0))
 	} else {
 		repo, err = repository.Current()
-		if err != nil {
-			fatal(err)
-		}
 	}
+	if err != nil {
+		fmt.Fprintln(stderr, "gh next-pr:", err)
+		return 1
+	}
+
 	data, err := getNextNumber(repo)
 	if err != nil {
-		fatal(err)
+		fmt.Fprintln(stderr, "gh next-pr:", err)
+		return 1
 	}
-	fmt.Println(data.NextNumber)
+	fmt.Fprintln(stdout, data.NextNumber)
+	return 0
+}
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
