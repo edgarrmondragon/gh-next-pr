@@ -28,3 +28,6 @@ jobs:
         with:
           generate_attestations: true
           go_version_file: go.mod
+          # Releases are immutable once published, so upload assets to a draft
+          # and publish it manually afterwards.
+          draft_release: true
